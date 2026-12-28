@@ -1,42 +1,61 @@
-# Trajectory, Transit & Expense-Bill Forensics Guide
+# 轨迹、交通方式与账单核对指南
 
-Use this reference when executing Module B (route reconstruction, transport mode inference, step-count reconciliation, and optional spending-bill cross-checking).
+跑模块二时看这篇就行。
 
-## 1. Signal Extraction Pipeline
+## 1. 先跑轨迹脚本
 
-Run `scripts/analyze_journey.py --work-dir "<work_dir>"` to produce `<work_dir>/journey_analysis.txt`, which combines:
-- Chronological GPS legs with Haversine distance (`km`), elapsed duration (`min`), and implied average speed (`km/h`);
-- Automatic filtering of single-point GPS glitch spikes (e.g., jumping > 0.8 km and snapping back within a few minutes inside concrete buildings or tunnels);
-- Visual transit clues extracted from renamed titles (boarding passes, aircraft, train/subway signs, station waterboards, buses, shared bikes, cable cars);
-- Daily active time windows and recurring night/morning GPS coordinates (**accommodation anchors**).
+执行 `scripts/analyze_journey.py --work-dir "<work_dir>"`，会生成 `<work_dir>/journey_analysis.txt`，包含：
+- 按天排列的 GPS 移动段（直线距离 km、间隔分钟、估算均速 km/h）；
+- 自动滤掉室内/隧道造成的单点 GPS 乱跳（比如瞬间飞出去 0.8 km 几分钟内又跳回原位）；
+- 从照片新名字里挑出来的交通线索（登机牌、列车水牌、站台、地铁、公交、缆车等）；
+- 每天的活跃时间段和反复在早晚出现的住宿位置锚点。
 
-## 2. Speed & Evidence Classification Heuristics
+## 2. 速度 + 线索综合判断
 
-Never rely on speed alone — always combine speed with visual clues and real-world geography:
+别光看速度猜，一定要结合照片和实际线路：
 
-| Pattern | Likely Mode | Verification Clues |
+| 特征 | 常见方式 | 怎么确认 |
 | :--- | :--- | :--- |
-| `> 280 km/h` or airport-to-airport jump | **Flight** | Boarding pass, gate sign, wing/cloud photos, taxiway signs |
-| `70–350 km/h` intercity + railway station | **HSR / Intercity / Regular Train** | Check-in gate, platform sign, train waterboard (`G/D/C/Z/T/K`), window scenery; cross-check schedules via web search |
-| `10–60 km/h` urban hop between transit nodes | **Subway / Light Rail / Bus / Taxi** | Station sign, carriage map, bus stop LED; distinguish subway vs taxi by time, route alignment, and bill |
-| `0–6.5 km/h` continuous trace (`<= 4.5 km`) | **Walking** | Scenic loops, parks, museum clusters, street photography |
-| `7–15 km/h` short urban hop | **Bus / Metro / Shared Bike** | Caution: photographing a parked shared bike does NOT prove the user rode one! Always mark as inference until confirmed by bill |
+| `> 280 km/h` 或机场到机场 | **飞机** | 登机牌、登机口、机翼云海、滑行道标识 |
+| `70–350 km/h` 跨城 + 火车站 | **高铁 / 动车 / 普速列车** | 检票口、站台、车次水牌、窗外地貌，联网核时刻表 |
+| `10–60 km/h` 市区跨站 | **地铁 / 轻轨 / 公交 / 打车** | 站牌、车厢线路图、公交站屏；结合线路和账单区分 |
+| `0–6.5 km/h` 连续轨迹（`<= 4.5 km`） | **步行** | 公园、博物馆、古镇或老街慢逛 |
+| `7–15 km/h` 短距离转场 | **公交 / 地铁 / 骑行** | 注意：路边拍到共享单车不等于骑了，没账单证实前只能标“推测” |
 
-## 3. Reconciling Real Step Counts & Walking Distance
+## 3. 2026 版中国铁路车次新规（务必按拍摄日期区分）
 
-When the user supplies total steps and walking distance (e.g., from phone health data):
-- Compute daily averages and average stride length (`walking_meters / total_steps`). Sightseeing + museum/park strolling typically yields `0.55–0.65 m/step` (shorter than brisk flat walking at `0.70–0.75 m/step`).
-- Expect real walking distance to be **1.5×–2.0×** the sum of raw photo-to-photo slow GPS straight-line distances, due to:
-  1. Street grid & park-path detour factor (`~1.3×–1.4×`);
-  2. Indoor/no-GPS walking inside museums, palaces, malls, transit transfer corridors, and mountain stairs;
-  3. Camera-only shooting segments where the phone logged few or no GPS points;
-  4. Unphotographed daily commutes between accommodation and the nearest metro/bus stop.
+中国铁路从 2026 年底分两批切换了新版《列车车次编排规定》：
+- **第一批（2026 年 11 月 25 日 0 时起）**：普速旅客列车切换新字头。
+- **第二批（2026 年 12 月底全国调图）**：动车组列车切换新字头。
 
-## 4. Cross-Checking Against a Spending Bill
+查时刻表、判断车型和票价档位时，**先看照片的拍摄日期在切换前后**：
 
-When the user later shares a spending bill:
-1. **Parse every item programmatically in Python** (never do mental arithmetic across dozens of rows!).
-2. **Watch for transit passes & top-ups**: Large lump-sum metro charges (e.g., 24h / 72h / 168h electronic metro passes) often explain why a series of subsequent rides have zero per-ride charges until the exact hour the pass expires! Verify official pass fares via web search.
-3. **Avoid double-counting**: If the bill includes both a pass/top-up AND a separate breakdown of individual rides covered by that pass, report both face value and actual paid amount clearly.
-4. **Score blind predictions transparently**: Present a clear comparison table of what matched vs. what surprised/reversed (e.g., 0 shared-bike rides, exact bus vs taxi segments).
-5. **Respect privacy**: Never assume omitted lodging/tickets are "free" unless the user explains them; simply note them as unlisted in the provided bill.
+| 新字头 | 2026 新版含义与最高时速 | 变更说明 |
+| :---: | :--- | :--- |
+| `X` | **> 350 km/h** 复兴号动车组（预留） | 新增，读“新” |
+| `G` | **350 km/h** 复兴号动车组 | 读“高” |
+| `T` | **300 km/h** 动车组 | 读“特”（原部分 G/C 改来；**别再误当旧普速特快**） |
+| `K` | **200–250 km/h** 动车组 | 读“快”（原部分 D/C 改来；**别再误当旧普速快速**） |
+| `D` | **≤ 200 km/h** 动力集中动车组（如“绿巨人”） | 读“动” |
+| `C` | **≤ 200 km/h** 管内城际动车组 | 读“城” |
+| `S` | **≤ 160 km/h** 市域（郊）列车 | 读“市郊” |
+| `Z` | **160 km/h** 普速快速列车 | 按英文字母读“Z” |
+| `N` | **140 km/h** 普速快速列车 | **由原普速 `T` 字头改名而来** |
+| `V` | **120 km/h** 普速旅客列车 | **由原普速 `K` 字头及纯数字普速改来**（`V1–5998` 快速、`V6001–6998` 普快、`V7001–7998` 普客/慢车） |
+| `Y` | 普速旅游列车 | 读“游” |
+
+如果在 2026-11-25 之前拍到旧 `T` / `K` 水牌，现在去 12306 或网上查对应新时刻表时记得分别对照 `N` / `V` 字头（例如老车次只是换号，区段、停站、时刻基本不变）。
+
+## 4. 对照真实步数与步行距离
+
+如果用户给了手机健康里的总步数和步行公里数：
+- 算日均步数、日均公里数和平均步幅（`步行米数 ÷ 总步数`）。边走边逛博物馆、公园和景区台阶时，平均步幅一般在 `0.55–0.65 m`，比纯平路快走（`0.70–0.75 m`）短很正常。
+- 实测步行里程通常是拍照点低速直线和的 **1.5–2.0 倍**：多了路口与园林弯道绕行、博物馆/宫殿/商场/地铁换乘这类无 GPS 室内步数、只拿相机没掏手机定位的段落，以及住处到地铁站之间没拍照的日常往返。
+
+## 5. 结合消费账单交叉核验
+
+1. **用 Python 算账**：别心算几十上百行账单，直接写小脚本分类统计。
+2. **留意定期票和储值卡**：碰到一笔整数大额地铁支出（比如 24h / 72h / 168h 电子定期票），往后按激活小时数卡点对齐，往往能把后面一串零扣费和最后压哨一刷完全解释通。
+3. **别重复计费**：如果账单既记了定期票实付，又附了单次明细，分开写清「实付」和「原价合计」。
+4. **坦诚对答案**：列个简表写清哪些猜中、哪些翻车反转（比如路上拍了共享单车但账单里其实一次没骑）。
+5. **不乱猜隐私**：账单里没出现的住宿或门票，不要擅自默认免费，只写明「未列入本次账单」，等用户自己补充。

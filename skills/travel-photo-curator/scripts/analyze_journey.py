@@ -10,7 +10,8 @@ from collections import defaultdict
 from pathlib import Path
 
 TRANSIT_RE = re.compile(
-    r"(地铁|号线|站台|进站|出站|检票|高铁|动车|列车|水牌|特快|G\d+|D\d+|T\d+|K\d+|Z\d+|C\d+|"
+    r"(地铁|号线|站台|进站|出站|检票|高铁|动车|列车|水牌|特快|普快|普客|慢车|绿皮|旅游专列|"
+    r"(?<![A-Za-z0-9])[XGTKDCSZNVY]\d{1,4}(?![A-Za-z0-9])|"
     r"登机|航班|机场|客机|机翼|滑行|航拍|起飞|降落|缆车|公交|电车|巴士|单车|骑行|共享|出租|TAXI|"
     r"网约|高架|高速|火车|铁路|车厢|机舱|airport|flight|metro|subway|station|train|bus|ferry)",
     re.IGNORECASE,

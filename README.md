@@ -1,40 +1,46 @@
-# Travel Photo Curator Skill
+# travel-photo-curator-skill
 
-> **旅行相册整理 Agent Skill（开源）** — 让 AI 编程助手像真人朋友一样，逐张看清高清原图里的字牌、品牌、菜品与博物馆文物，安全重命名整个旅行相册（含 RAW+JPG 严格配对与一键回滚），还能结合 GPS 轨迹、车票/地铁线索和账单还原完整行程，并生成有温度的长篇旅行游记。
+整理旅行相册用的 Skill。
 
-[English](#english) | [中文说明](#中文说明)
+起因挺简单：出门玩完回来文件夹里躺着几千张照片、RAW 和视频，想让 AI 帮忙批量命名，结果市面上的脚本基本只会拿 GPS 去查附近路名，出来一堆「XX路_浅灰石碑」「XX路_奶茶」——甚至缩略图太糊，连石头上明明写着公园名都认不出来，连拍同一碗饭还给你硬编三个菜名。
+
+折腾完一趟三千多张照片的真实旅行之后，把顺手的脚本和踩过的坑整理成了这个 Skill，顺便加上了**轨迹/交通复盘**和**游记整理**。支持 Antigravity、Claude Code、Codex、Cursor 等支持 Agent Skills 的工具。
+
+[中文](#里面有什么) | [English](#english)
 
 ---
 
-## 中文说明
+## 里面有什么
 
-### 为什么做这个 Skill？
+一共三件事，按需触发，不用每次全跑：
 
-大多数自动相册命名脚本只会把 EXIF 里的坐标丢给地图接口，拼出一堆生硬甚至错误的路名（比如把「XX公园」标成隔壁道路名，把同一碗饭的 3 张连拍硬编成 3 道不同菜，或者把低清缩略图里的动漫周边误认成打火机）。
+1. **看高清原图给照片和视频命名**
+   - 不看模糊缩略图。先给视频抽原尺寸关键帧，再把几乎一模一样的连拍并成一组（阈值卡得比较严，免得把两件不同的东西混在一起），最后分批直接读高清原图。
+   - 画面里有字就老老实实读出来：公园石碑、古建匾额、商场和店铺门头、奶茶杯贴、登机牌、火车水牌、地铁站牌、博物馆展签。遇到不认识的文物或画作，会去搜一下官方全名，搜不到就如实描述长什么样，不瞎编。
+   - 同一碗饭、同一杯饮料、同一件文物连着拍了好几张，就老老实实用同一个名字，靠时间戳或者相机原本的四位编号区分，不为了“不重名”硬造词。
+   - `.JPG` 和配套的 `.CR3 / .ARW / .NEF / .DNG / .RAF / .ORF / .RW2 / .PEF` 严格同名配对，重完名不会出现孤立 RAW。
+   - 如果相机时间跟手机对不上（比如机身时钟快了十分钟），会提醒你，但不会擅自改原时间。
+   - 默认先跑 dry-run 看一眼预览和路径长度，没问题再改名；改名日志单独放在工作目录，不往相册里塞杂文件，后悔了随时一键还原。
 
-这个 Skill 总结了一套经过 **3,700+ 张真实旅行照片/RAW/视频实战打磨** 的完整工作流，包含**三大能力模块**：
+2. **顺着照片和账单复盘路线与交通方式**
+   - 结合 GPS、移动速度、漂移点过滤，以及照片里拍到的登机牌、火车水牌、地铁站台、公交站牌等线索，还原每天去了哪、住在哪、怎么过去的。
+   - 已跟进 **2026 版中国铁路车次新规**（区分 2026 年 11 月底普速 `Z / N / V` 切换和 12 月底动车组 `X / G / T / K / D / C / S` 新字头，不会把改名后的 `T / K` 动车组和旧普速搞混）。
+   - 如果你后面再补上步数或消费账单，也能逐笔对齐核验，顺便算清楚地铁几日票到底值没值。
 
-1. **高清原图逐张智能命名（Core）**
-   - **拒看低清缩略图**：强制提取视频原尺寸高清关键帧、按严格感知哈希 + 颜色直方图 + 拍摄时间间隔聚类近重复连拍，再分批并行直接读取**全分辨率原图**。
-   - **读字 + 联网核实**：精准辨认公园石碑、古建匾额、商场与店铺招牌、饮品杯贴、登机牌/火车水牌、地铁站牌与博物馆展签，对不熟悉的文物/画作主动联网核实官方全名。
-   - **同主体严格一致**：连拍同一碗饭、同一杯饮品、同一件文物必须统一命名，靠时间戳或相机原编号自然区分，绝不为了“不重名”胡编乱造。
-   - **相机生态友好**：自动识别 `CR3/CR2/ARW/NEF/DNG/RAF/ORF/RW2` 等 RAW 文件并与同名 JPG 锁步重命名（零孤立 RAW），自动检测相机与手机时钟偏移，支持 dry-run 审计、Windows 路径长度校验、两阶段无冲突原子重命名及**一键无损回滚**。
-2. **行程轨迹与交通出行复盘（Optional）**
-   - 结合照片 GPS、速度段划分、站牌/登机牌/列车水牌线索，自动还原跨城大交通、住宿锚点与逐日市内出行方式；支持结合步数与消费账单做交叉核验（甚至能核出地铁定期票有效期与逐段车费对齐）。
-3. **长篇 / 朋友圈旅行游记生成（Optional）**
-   - 基于已命名的真实画面与时间脉络，撰写克制、真实、细节丰满的逐日长篇行记或精简版朋友圈总结，支持按需隐藏隐私或开销信息。
+3. **写旅行总结或长篇行记**
+   - 根据整理好的时间线和真实画面细节写游记，想要发朋友圈的短版或者逐日记录的长版都行。不想提消费、住址或哪段隐私，提前说一声就会全部略掉。
 
-### 命名效果对比
+## 改完大概长这样
 
-| 常见坑（仅靠定位 / 低清缩略图） | 本 Skill（读高清原图 + 同主体一致 + 联网核实） |
+| 常见坑（只看定位或低清缩略图） | 实际跑下来的效果 |
 | :--- | :--- |
-| `IMG_1024.JPG` / `IMG_1024.CR3` | `20261001_142010_故宫太和殿丹陛云龙御路_1024.JPG` / `.CR3` |
-| `20261002_115809_某街道_浅灰石碑.jpg` | `20261002_115809_西湖断桥残雪石碑.jpg` |
-| 连拍同一碗饭编出 3 个不同菜名 | 3 张全部统一为 `红烧牛肉面配溏心蛋`，按秒级时间戳自然排列 |
+| `IMG_1024.JPG` + `IMG_1024.CR3` | `20261001_142010_故宫太和殿丹陛云龙御路_1024.JPG` / `.CR3` |
+| `20261002_115809_某路_浅灰石碑.jpg` | `20261002_115809_西湖断桥残雪石碑.jpg` |
+| 同一碗面连拍三张编出三个菜名 | 三张都叫 `红烧牛肉面配溏心蛋`，按秒数排在一起 |
 | `20261003_155143_博物馆_青铜器.jpg` | `20261003_155143_长信宫灯.jpg` |
 | `20261004_104459_奶茶杯贴.jpg` | `20261004_104459_某品牌冰美式热饮杯贴.jpg` |
 
-### 目录结构
+## 文件结构
 
 ```text
 travel-photo-curator-skill/
@@ -43,68 +49,61 @@ travel-photo-curator-skill/
 ├── requirements.txt
 └── skills/
     └── travel-photo-curator/
-        ├── SKILL.md                      # 核心 Skill 指南（符合 Agent Skills 规范）
+        ├── SKILL.md
         ├── references/
-        │   ├── naming-rules.md           # 原图看图、OCR、连拍一致性、命名规范与避坑细则
-        │   ├── trajectory-and-bill.md    # 轨迹复盘、交通推演与账单交叉核验指南
-        │   └── travelogue-guide.md       # 长篇/短篇游记写作指南
+        │   ├── naming-rules.md         # 看图、读字、连拍一致性和命名规则
+        │   ├── trajectory-and-bill.md  # 轨迹交通复盘、2026 铁路车次表与账单核对
+        │   └── travelogue-guide.md     # 游记写法和避坑提示
         └── scripts/
-            ├── scan_metadata.py          # 扫描照片 EXIF、视频 ffprobe、RAW 配对与设备时钟检查
-            ├── geocode_clusters.py       # GPS 空间聚簇与 Nominatim 逆地理编码（带断点缓存）
-            ├── prepare_hd_chunks.py      # 抽取高清视频关键帧、严格连拍去重并切分看图批次
-            ├── apply_rename.py           # Dry-run 校验、RAW 同步配对、两阶段安全原子重命名
-            ├── rollback_rename.py        # 依据重命名日志一键无损回滚
-            └── analyze_journey.py        # 逐日轨迹、交通线索与移动速度段分析
+            ├── scan_metadata.py        # 扫 EXIF、ffprobe、GPS、RAW 配对
+            ├── geocode_clusters.py     # GPS 聚簇 + Nominatim 逆地理编码（带缓存）
+            ├── prepare_hd_chunks.py    # 视频高清抽帧、连拍分组、切分看图批次
+            ├── apply_rename.py         # dry-run 校验、RAW 同名同步、两阶段安全改名
+            ├── rollback_rename.py      # 按日志原样回滚
+            └── analyze_journey.py      # 逐日轨迹、交通线索提取和里程分类
 ```
 
-### 安装与依赖
+## 怎么装
 
-#### 1. 环境依赖
-
-- Python 3.10+
-- [FFmpeg / ffprobe](https://ffmpeg.org/)（用于读取视频创建时间、时长、GPS 并抽取高清关键帧）
-- Python 依赖包：
+需要 **Python 3.10+** 和 **[FFmpeg / ffprobe](https://ffmpeg.org/)**。
 
 ```bash
 pip install -r requirements.txt
 ```
 
-#### 2. 安装为 Agent Skill
-
-- **Antigravity（全局安装，所有相册目录可用）**：将 `skills/travel-photo-curator` 复制到 `~/.gemini/config/skills/travel-photo-curator`
-- **项目级安装（Antigravity / Codex / Cursor / Claude Code 等通用）**：将 `skills/travel-photo-curator` 复制到工作区的 `.agents/skills/travel-photo-curator`（或 `.claude/skills/travel-photo-curator`）
-- **使用 `skills` CLI（如已安装）**：
+把 `skills/travel-photo-curator` 放到对应的 skills 目录就行：
+- **Antigravity 全局**：`~/.gemini/config/skills/travel-photo-curator`
+- **项目里用（Antigravity / Claude Code / Codex / Cursor 通用）**：`.agents/skills/travel-photo-curator`（或 `.claude/skills/travel-photo-curator`）
+- 或者直接用：
 
 ```bash
 npx skills add gunan-code/travel-photo-curator-skill
 ```
 
-### 触发示例
+## 怎么用
 
-把相册文件夹作为当前工作区打开后，直接对 Agent 说：
+把相册文件夹作为工作区打开，直接跟 AI 说人话就行：
 
-- 「帮我把当前文件夹里的旅行照片和视频按原图真实内容全部重命名，记得保留日期和 RAW 配对」
-- 「根据这些照片的定位和时间，结合我的步数（XX 步 / XX 公里）帮我复盘每天的路程和交通出行方式」
-- 「帮我把这趟旅行整理成一篇完整的逐日长篇游记（不要写消费金额）」
-- 「把刚才的重命名全部回滚恢复原名」
+- 「帮我把文件夹里的照片和视频按原图内容命名，保留日期和 RAW 配对」
+- 「结合定位和我的步数，算算我这几天每天怎么走的、坐了哪些交通工具」
+- 「帮我整理成一篇逐日长篇游记，不要提花了多少钱」
+- 「把刚才的改名全部恢复回去」
 
-### 隐私与安全承诺
+## 关于安全与隐私
 
-- 所有元数据分析、关键帧提取与重命名均在**本地运行**；仅在启用逆地理编码（Nominatim）或对陌生文物联网核实时发起公开查询。
-- 每次重命名默认先跑 **dry-run 校验**，并把完整可回滚日志写入独立工作目录（不污染相册文件夹）。
-- 默认仅处理根目录原始媒体，自动跳过已整理好的子文件夹。
+- 扫描、抽帧、改名和回滚都在本机跑；只有在查 GPS 地名（OpenStreetMap Nominatim）或者查陌生文物资料时才会联网。
+- 默认只动根目录下的原始媒体，已经分类好的子文件夹不会碰。
+- 中间数据和回滚日志都放在外部工作目录，不会混进相册里。
 
 ---
 
 ## English
 
-**Travel Photo Curator Skill** is an open-source Agent Skill (compatible with Antigravity, Claude Code, Codex, Cursor, and Gemini CLI) for curating large travel photo & video libraries with human-level precision:
+A practical Agent Skill for organizing travel photo and video folders, distilled from curating a real 3,700+ file trip album.
 
-1. **Full-Resolution Visual Naming**: Never guesses from blurry contact sheets. Extracts native-resolution video keyframes, groups strictly near-identical bursts, dispatches parallel full-res inspection batches, reads signs/plaques/brands/museum labels, verifies unfamiliar artifacts via web search, keeps consecutive shots of the same subject consistently named, locks RAW+JPG pairs together (`CR3/ARW/NEF/DNG/...`), enforces dry-run + Windows path safety, and logs everything for one-command rollback.
-2. **GPS Trajectory & Transit Forensics**: Reconstructs flights, trains, metro lines, buses, accommodation anchors, and walking mileage from EXIF/ffprobe metadata + visual transit clues, with optional step-count and expense-bill reconciliation.
-3. **Travelogue Generation**: Turns your curated album timeline into a vivid day-by-day literary travelogue or concise summary, optionally omitting expenses or sensitive details.
+It skips blurry contact-sheet thumbnails and reads **full-resolution originals** (plus native-res video keyframes) in parallel batches, so signs, plaques, brand cups, transit boards, and museum labels are actually readable. Consecutive shots of the same subject keep the same honest name, RAW+JPG pairs stay locked together, dry-run checks run before any rename, and every change can be rolled back in one command.
 
-### Quick Start
+It also includes optional helpers to reconstruct daily routes and transport modes (updated for the **2026 China Railway train prefix reform**: `X / G / T / K / D / C / S / Z / N / V / Y`), reconcile step counts and spending bills, and write grounded trip summaries or long-form travelogues.
 
 ```bash
 pip install -r requirements.txt

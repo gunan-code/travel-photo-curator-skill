@@ -1,54 +1,50 @@
-# Full-Resolution Visual Naming Rules & Best Practices
+# 看高清原图与命名细则
 
-This reference codifies the exact inspection, OCR, consistency, and filename rules for Module A.
+这部分把实战里最容易翻车的细节写清楚，看图批次照着做就行。
 
-## 1. Visual Inspection Standards
+## 1. 怎么看图
 
-- **Full-resolution only**: Read each representative original image directly (`read_file` on the photo or on the native-resolution video keyframe). Never rely on downscaled multi-tile contact sheets for final naming — tiny 300px thumbnails hide park monuments, mall signs, drink labels, and museum plaques, and cause severe misidentifications.
-- **Batch sizing for sharp attention**: Keep each visual inspection subagent to **~60–70 items** (~7–10 images read in parallel per turn). Larger batches degrade attention and risk context overflow on high-megapixel JPEGs.
-- **Crop when tiny text matters**: If a museum exhibit label, plaque, street sign, or receipt is small inside a wide shot, crop the text region into a temporary file in `<work_dir>` and inspect the crop rather than guessing.
-- **Video keyframe honesty**: If a video keyframe happens to be blurry ground, pocket/shoe motion, or occluded lens, describe it factually (`模糊地面与鞋尖`) instead of guessing from surrounding photos.
+- **直接读原图**：每组连拍的代表图都直接读原始照片或原尺寸视频关键帧，别图省事拼成 300px 小格子图来命名——小图里碑文、商场名、杯贴、站牌全糊在一起，错率非常高。
+- **每批别贪多**：单个子任务控制在 60–70 张、每轮并行读 8–10 张，这样看得细，也不容易把上下文撑爆。
+- **小字裁出来放大**：广角图里如果有很小的展签、门牌、小票或路牌，先往 `<work_dir>` 里临时裁一块看清楚，别硬猜。
+- **糊帧照实写**：视频关键帧如果刚好抽到了晃糊的地面、裤脚或者手指遮挡，直接写 `模糊地面与白鞋` 这类客观描述，别照着上一张图硬猜成景区名。
 
-## 2. Reading Visible Text & Web Verification
+## 2. 文字辨认与联网核实
 
-Actively look for and preserve real readable specifics:
+- **公园 / 景点 / 商场 / 校门**：优先读石碑、牌匾、门楼和外立面招牌（例如 `西湖断桥残雪石碑`、`清华大学西校门`、`万象城中庭`），警惕定位漂移把公园标成隔壁路名。
+- **交通线索**：留心登机牌、航班号、机翼/机身涂装、地铁线号与站台牌、公交站牌和火车水牌/车次。
+  - **注意 2026 版中国铁路车次新规**：2026 年 11 月 25 日起普速列车已切换为 `Z / N / V`（原普速 `T` → `N`，原普速 `K` 及纯数字普速 → `V`），2026 年 12 月底起动车组也启用 `X / G / T / K / D / C / S`（其中 `T`、`K` 已变为 300 km/h 与 200–250 km/h 动车组）。水牌或车票上拍到什么就照实写什么，**别把新旧车次混着改写，也别把 2026 年底之后的 `T/K` 动车组当成绿皮普速**（完整对照表见 `trajectory-and-bill.md`）。
+- **餐饮和饮品品牌**：杯贴、包装袋、小票和菜单上的品牌与具体品名尽量写全，不要压成笼统的「奶茶」「咖啡」「外卖」。看清实物再写，别把鸡腿看成猪排、把汤面看成盖饭。
+- **博物馆文物与画作**：先读展签（朝代、材质、馆藏名、作者），遇到名品或只拍到半截文字的，顺手联网搜一下官方全名（如 `西周晋侯鸟尊`、`长信宫灯`、`明孝端皇后九龙九凤冠`）。实在查不到就如实描述材质和造型，别编朝代和名字。
 
-- **Landmarks, parks, temples & malls**: Read entrance monuments, stone steles, plaques, and building facades (e.g., `西湖断桥残雪石碑`, `清华大学西校门`, `万象城中庭`). Watch out for similar-looking names or adjacent road-name GPS drift!
-- **Transit & travel clues**: Flight numbers, boarding passes, aircraft liveries/registrations, train numbers & destination waterboards (`G/D/C/Z/T/K`), subway line numbers & station signs, bus numbers.
-- **Food, drinks & retail brands**: Read cup labels, bags, menus, and storefront signs completely (e.g., brand + drink name rather than generic `奶茶` or `咖啡`). Look carefully at real ingredients (e.g., fried chicken leg vs pork chop, noodles vs rice).
-- **Museum artifacts & artworks**: Read visible exhibit placards (dynasty, material, official title, artist). When a famous artifact or partially readable placard appears, use **web search** to confirm the official full name (e.g., `西周晋侯鸟尊`, `长信宫灯`, `明孝端皇后九龙九凤冠`). If an artifact cannot be verified with high confidence, write an accurate visual description — **never fabricate dynasties, artists, or titles**.
+## 3. 同主体必须同名
 
-## 3. Strict Same-Subject Consistency (Anti-Hallucination)
+- **不要为了“文件名不重复”强行编不同描述。**
+- 连续几张拍的是同一碗饭、同一杯饮料、同一件文物或同一块牌匾，只是稍微歪了下镜头，直接给它们一模一样的 `caption`。
+- 秒级时间戳 `HHMMSS`（同秒会自动补 `_02`、`_03`）和相机四位编号 `_1024` 已经足够区分它们了。
 
-- **Do NOT enforce artificial uniqueness across consecutive shots.**
-- When consecutive photos show the **exact same subject** (the same bowl of food from slightly shifted angles, the same drink cup, the same exhibit under slightly different framing, the same storefront taken seconds apart), assign them the **EXACT SAME `caption`**.
-- Distinction is already handled cleanly by second-level timestamps (`HHMMSS`), same-second sequence suffixes (`_02`, `_03`), or camera shutter numbers (`_1024`).
+## 4. `loc_override` 怎么填
 
-## 4. `loc_override` Schema
-
-Each batch outputs `<work_dir>/hd_captions/chunk_XX.json` mapping zero-padded 4-digit `gid` strings to:
+每批结果输出到 `<work_dir>/hd_captions/chunk_XX.json`：
 
 ```json
 {
   "0042": {
-    "caption": "具体而准确的完整中文描述",
+    "caption": "具体而真实的完整描述",
     "loc_override": ""
   }
 }
 ```
 
-- Set `loc_override` to `"城市_准确地点"` ONLY when the image visually proves a more specific or corrected landmark/park/mall/museum/station name than the geocoded hint.
-- Leave `loc_override` as `""` when the reference location is already accurate or irrelevant (e.g., indoor takeout food).
-- Never prepend `loc_override` onto food, drinks, receipts, merchandise, or captions that already name another landmark (to prevent conflicting strings like `A商场B大剧院夕照`).
+- 只有画面里白纸黑字或明确地标证明了更准确的位置（比如定位说是某条街，其实石碑明写某公园），才填 `"城市_准确地点"`。
+- 餐食、饮品、小票、室内小物，或者定位本来就准的，留空 `""`。
+- 合并脚本不会把地标强行贴到食物、饮品、票据、周边以及已经写了别的地标的标题前面，免得拼出 `A商场B大剧院夕照` 这种别扭名字。
 
-## 5. Filename Format & Sanitization
+## 5. 文件名格式
 
-- **Default format** (no forced `城市_地点_` middle prefix, no artificial 8-char cap):
-  - Phone / standalone photo or video: `YYYYMMDD_HHMMSS_具体内容.ext` (same-second collision adds `_02`, `_03`)
-  - Dedicated camera photo / paired RAW / video: `YYYYMMDD_HHMMSS_具体内容_原编号.ext`
-- If the user explicitly requests a `城市_地点_` prefix, pass `--include-location-prefix` to `apply_rename.py`.
-- **Character sanitization**:
-  - Keep Simplified Chinese, ASCII letters/digits for real brand/flight/train/model/line codes (`CA1234`, `G101`, `LV`, `4号线`).
-  - Strip all whitespace, punctuation, underscores, and filesystem-illegal characters (`\ / : * ? " < > |`).
-  - Keep `caption` naturally readable (generally 3–26 chars) and verify full path length `< 240` chars for Windows `MAX_PATH` safety.
-- **RAW+JPG lockstep**: Every paired RAW file MUST inherit the exact final stem of its paired JPG (preserving original extension casing).
+- 默认格式（不限 8 字，也不强加 `城市_地点_` 中间前缀）：
+  - 手机 / 独立照片与视频：`YYYYMMDD_HHMMSS_具体内容.ext`
+  - 相机照片 / 配套 RAW / 视频：`YYYYMMDD_HHMMSS_具体内容_原编号.ext`
+- 如果用户明确想要 `城市_地点_` 前缀，给 `apply_rename.py` 加上 `--include-location-prefix` 就行。
+- 保留简体中文和真实的品牌/航班/车次/线路英文数字（如 `CA1234`、`G101`、`N123`、`V1001`、`LV`、`4号线`），去掉空格、标点、下划线和路径非法字符；Windows 完整路径控制在 240 字符以内。
+- 配套 RAW 必须和同名 JPG 用完全一样的最终前缀（保留原扩展名大小写）。

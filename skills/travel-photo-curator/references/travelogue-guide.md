@@ -1,21 +1,19 @@
-# Travelogue & Trip Summary Writing Guide
+# 游记与旅行总结写作提示
 
-Use this reference when executing Module C (turning a curated photo library into a short shareable summary or a long-form day-by-day literary travelogue).
+写短篇总结或长篇行记时参考这篇。
 
-## 1. Ground Every Line in Real Observed Details
+## 1. 全靠真拍到的东西撑起画面
 
-Before writing, extract the chronological distinct visual titles per day from `<work_dir>/rename_executed_log.json` (or `hd_captions/`). Anchor each day's narrative in **specific, tangible details actually captured in the album**:
-- Exact weather, sky light, and seasons (autumn ginkgo rain, misty evening, freezing blue-hour sea wind, sunset light trails);
-- Real museum exhibits, plaques, inscriptions, and architectural sights seen on camera;
-- Recurring personal motifs (travel companions, plushies/merch, stray cats, favorite local foods or warm drinks after a long walk);
-- Real human moments and unexpected serendipity shared by the user.
+动笔前先从 `<work_dir>/rename_executed_log.json`（或 `hd_captions/`）按天把拍到的不同画面列出来。每天的段落只写确实出现过的细节：
+- 当时的天气、光线和季节感（比如落满银杏的石板路、阴天的雾、冻人的海边蓝调、日落晚霞和车灯长曝）；
+- 真正看到的古建匾额、碑文和博物馆展品；
+- 一路上反复出现的个人线索（随身带的小玩偶、偶遇的猫和鸟、爱喝的饮品、深夜回住处吃的晚饭）；
+- 用户聊天里顺带提到的真实小插曲（比如错峰撞上闭馆、赶巧遇到好心人）。
 
-## 2. Respect Exclusions & Tone
+## 2. 口吻和边界
 
-- **Strict exclusion compliance**: If the user asks to omit expenses, money-saving methods, private addresses, or specific incidents, leave them out completely — not even subtle price tags (write 「纸质门票」 instead of 「2元门票」).
-- **Write like a thoughtful human friend, not a template**:
-  - Avoid hollow AI clichés (`总而言之`, `这是一次难忘的旅程`, `收获满满`, `让人流连忘返`).
-  - Let sensory imagery and pacing carry the emotion — alternate wide-angle landmark sweeps with quiet, intimate details (a sleeping cat under a tree, a steaming bowl at night, an empty hotel room photographed at checkout).
-  - Match the requested length:
-    - **Short summary / Moments post**: 400–900 Chinese characters grouped by city with a resonant closing line.
-    - **Long-form keepsake travelogue**: Structured into Preface → City Chapters (with Day 1..N sections) → Epilogue, written as a standalone Markdown artifact the user can keep right alongside their album.
+- **说好不提就彻底不提**：用户明确要求省略花费、省钱方法、具体住址或某件事时，连擦边的价格词都拿掉（写「纸质门票」，别写「2 元门票」）。
+- **像真人回忆，不像旅游通稿**：
+  - 少用「总而言之」「一次难忘的旅程」「收获满满」「令人流连忘返」这类套话。
+  - 大场景和小细节穿插着写——写完宫殿、群山和城市天际线，也留点篇幅给井盖边坐着的猫、退房前拍的那张空房间、逛累了瘫在按摩椅上的那一刻。
+  - 篇幅跟着需求走：发朋友圈或备忘录的短总结控制在几百字，按城市收拢；要收藏的长篇行记就分成序、各城篇章（逐日）和尾声，单独存成一份 Markdown 文档方便留存。
